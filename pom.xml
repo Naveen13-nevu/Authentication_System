@@ -52,7 +52,7 @@
 			<optional>true</optional>
 		</dependency>
 
-		<!-- JWT (NEW - Spring Boot 3 Compatible) -->
+		<!-- JWT -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
 			<artifactId>jjwt-api</artifactId>
@@ -73,7 +73,7 @@
 			<scope>runtime</scope>
 		</dependency>
 
-		<!-- DevTools (Optional) -->
+		<!-- DevTools -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-devtools</artifactId>
