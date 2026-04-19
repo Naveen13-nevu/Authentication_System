@@ -16,34 +16,53 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
+    private final EmailService emailService;
+
 
     public String register(ProfileRequest request) {
 
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+        String email = request.getEmail().trim().toLowerCase();
+
+
+        if (userRepository.findByEmail(email).isPresent()) {
             throw new RuntimeException("Email already exists");
         }
+
+
+        String otp = generateOtp();
 
         UserEntity user = UserEntity.builder()
                 .userId(UUID.randomUUID().toString())
                 .name(request.getName())
-                .email(request.getEmail())
+                .email(email)
                 .password(request.getPassword())
                 .isAccountVerified(false)
-                .verifyOtp(generateOtp())
+                .verifyOtp(otp)
                 .verifyOtpExpireAt(System.currentTimeMillis() + 5 * 60 * 1000)
                 .build();
 
         userRepository.save(user);
 
-        return "OTP generated";
+
+        emailService.sendOtpEmail(email, otp);
+
+        return "OTP sent to email";
     }
+
 
     public String verifyOtp(OtpRequest request) {
 
-        UserEntity user = userRepository.findByEmail(request.getEmail())
+        String email = request.getEmail().trim().toLowerCase();
+        String otp = request.getOtp().trim();
+
+        UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (!user.getVerifyOtp().equals(request.getOtp())) {
+
+        System.out.println("DB OTP: " + user.getVerifyOtp());
+        System.out.println("Entered OTP: " + otp);
+
+        if (!user.getVerifyOtp().equals(otp)) {
             throw new RuntimeException("Invalid OTP");
         }
 
@@ -53,14 +72,18 @@ public class AuthService {
 
         user.setIsAccountVerified(true);
         user.setVerifyOtp(null);
+
         userRepository.save(user);
 
         return "Account verified";
     }
 
+
     public AuthResponse login(LoginRequest request) {
 
-        UserEntity user = userRepository.findByEmail(request.getEmail())
+        String email = request.getEmail().trim().toLowerCase();
+
+        UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (!user.getPassword().equals(request.getPassword())) {
@@ -75,6 +98,7 @@ public class AuthService {
 
         return new AuthResponse(token, "Login successful");
     }
+
 
     private String generateOtp() {
         return String.valueOf(new Random().nextInt(900000) + 100000);
